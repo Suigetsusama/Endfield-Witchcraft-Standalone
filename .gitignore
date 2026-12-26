@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv_gpu/
+build/
+dist/
+_exe_build/
+releases/
+*.log
+*.spec
+assets/captured/
+.DS_Store
+Thumbs.db
+pytest-of-*/
