@@ -19,8 +19,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from PyQt6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QPainter, QPixmap
+from PyQt6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer, QUrl
+from PyQt6.QtGui import QColor, QDesktopServices, QFont, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -89,6 +89,8 @@ _ROOT_DIR = (
 )
 _DEFAULT_BLESSINGS_PATH = _ROOT_DIR / "data" / "blessings.json"
 APP_TITLE = "《终末地 · 巫数乱斗》巫术乱斗Go 单机版"
+PROJECT_REPO_URL = "https://github.com/Suigetsusama/Endfield-Witchcraft-Standalone"
+PROJECT_ISSUES_URL = f"{PROJECT_REPO_URL}/issues/new"
 DEFAULT_WINDOW_SIZE = (1380, 840)
 MIN_WINDOW_SIZE = (1180, 740)
 
@@ -2567,6 +2569,13 @@ class BattleReportDialog(_DarkDialog):
         self.txt_report.setReadOnly(True)
         lay.addWidget(self.txt_report, 1)
         btn_row = QHBoxLayout()
+        lbl_issue = QLabel(
+            f"遇到结算或 AI 异常？点右侧「复制复盘」后前往 "
+            f"<a style='color:#38BDF8;' href='{PROJECT_ISSUES_URL}'>GitHub Issues</a> 反馈"
+        )
+        lbl_issue.setOpenExternalLinks(True)
+        lbl_issue.setStyleSheet("color: #94A3B8; font-size: 11px;")
+        btn_row.addWidget(lbl_issue)
         btn_row.addStretch(1)
         self.btn_copy = QPushButton("📋 复制复盘")
         self.btn_copy.clicked.connect(self._copy_all)
@@ -2592,6 +2601,106 @@ class BattleReportDialog(_DarkDialog):
             self.txt_report.setPlainText("暂无结算记录 / 复盘记录。牌桌出牌与轮次结算会自动按顺序记录于此。")
         else:
             self.txt_report.setPlainText("\n\n".join(entries))
+
+
+class FeedbackDialog(_DarkDialog):
+    """💬 关于与 Bug 反馈弹窗：提供 GitHub 项目主页、Issues 链接与日志/复盘提交指引。"""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent, "💬 关于与 Bug 反馈")
+        self.resize(620, 390)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(10)
+
+        lbl_title = QLabel("💬 开源项目地址与 Bug 反馈指引")
+        lbl_title.setStyleSheet("color: #22D3EE; font-size: 16px; font-weight: bold;")
+        lay.addWidget(lbl_title)
+
+        crash_path = _ROOT_DIR / "crash.log"
+        info = QLabel(
+            f"<p style='line-height:160%;'>"
+            f"<b>开源主页：</b><a style='color:#38BDF8;' href='{PROJECT_REPO_URL}'>{PROJECT_REPO_URL}</a><br>"
+            f"<b>Bug 反馈：</b><a style='color:#FACC15;' href='{PROJECT_ISSUES_URL}'>{PROJECT_ISSUES_URL}</a>"
+            f"</p>"
+            f"<p style='line-height:160%; color:#CBD5E1;'>"
+            f"<b>推荐按以下方式反馈，便于作者 1 秒复现定位：</b><br>"
+            f"1. <b>规则 / 结算 / AI 建议不对劲</b>：点击下方「📋 复制当前复盘」（或顶栏「📜 复盘」），将复盘文本粘贴到 GitHub Issue 或群里即可精确还原该局。<br>"
+            f"2. <b>程序闪退 / 报错</b>：异常时会在程序同目录自动生成 <code>{crash_path.name}</code>，提交 Issue 时请一并附上该文件内容（以及报错截图）。<br>"
+            f"3. <b>开源声明</b>：本单机版纯本地离线运行、MIT 开源，欢迎提 Issue 或 PR。"
+            f"</p>"
+        )
+        info.setWordWrap(True)
+        info.setTextFormat(Qt.TextFormat.RichText)
+        info.setOpenExternalLinks(True)
+        info.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextBrowserInteraction
+            | Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        info.setStyleSheet(
+            "background-color: #0B1220; border: 1px solid #334155; "
+            "border-radius: 8px; padding: 12px; font-size: 12px; color: #E2E8F0;"
+        )
+        lay.addWidget(info, 1)
+
+        row1 = QHBoxLayout()
+        row1.setSpacing(8)
+        self.btn_open_repo = QPushButton("🌐 打开项目主页")
+        self.btn_open_repo.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(PROJECT_REPO_URL))
+        )
+        self.btn_open_issue = QPushButton("🐛 前往 GitHub 提交 Bug")
+        self.btn_open_issue.setStyleSheet(
+            "QPushButton { background-color: #92400E; color: #FEF3C7; border: 1px solid #F59E0B; "
+            "border-radius: 6px; padding: 6px 12px; font-weight: bold; } "
+            "QPushButton:hover { background-color: #B45309; }"
+        )
+        self.btn_open_issue.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(PROJECT_ISSUES_URL))
+        )
+        self.btn_copy_replay = QPushButton("📋 复制当前复盘")
+        self.btn_copy_replay.clicked.connect(self._copy_current_replay)
+        self.btn_copy_url = QPushButton("📋 复制地址")
+        self.btn_copy_url.clicked.connect(self._copy_repo_url)
+        row1.addWidget(self.btn_open_repo)
+        row1.addWidget(self.btn_open_issue)
+        row1.addWidget(self.btn_copy_replay)
+        row1.addWidget(self.btn_copy_url)
+        lay.addLayout(row1)
+
+        row2 = QHBoxLayout()
+        row2.addStretch(1)
+        self.btn_close = QPushButton("关闭")
+        self.btn_close.clicked.connect(self.hide)
+        row2.addWidget(self.btn_close)
+        lay.addLayout(row2)
+        self._replay_getter = None
+
+    def set_replay_getter(self, getter) -> None:
+        self._replay_getter = getter
+        self.btn_copy_replay.setText("📋 复制当前复盘")
+        self.btn_copy_url.setText("📋 复制地址")
+
+    def _copy_current_replay(self) -> None:
+        text = ""
+        if callable(self._replay_getter):
+            text = str(self._replay_getter() or "")
+        if not text:
+            text = "（当前对局尚无复盘记录，请先进行牌桌出牌或轮次结算）"
+        app = QApplication.instance()
+        if app is not None and hasattr(app, "clipboard"):
+            cb = app.clipboard()
+            if cb is not None:
+                cb.setText(text)
+                self.btn_copy_replay.setText("已复制复盘 ✓")
+
+    def _copy_repo_url(self) -> None:
+        app = QApplication.instance()
+        if app is not None and hasattr(app, "clipboard"):
+            cb = app.clipboard()
+            if cb is not None:
+                cb.setText(f"项目主页：{PROJECT_REPO_URL}\nBug 反馈：{PROJECT_ISSUES_URL}")
+                self.btn_copy_url.setText("已复制 ✓")
 
 
 class OpponentInspectDialog(_DarkDialog):
@@ -3012,6 +3121,10 @@ class WitchcraftGoWindow(QMainWindow):
         self.btn_settings = QPushButton("⚙ 对局设置")
         self.btn_settings.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_settings.setFixedHeight(30)
+        self.btn_feedback = QPushButton("💬 反馈")
+        self.btn_feedback.setToolTip(f"查看项目开源地址与 Bug 反馈指引 ({PROJECT_REPO_URL})")
+        self.btn_feedback.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_feedback.setFixedHeight(30)
         self.btn_new_game = QPushButton("新开一局")
         self.btn_new_game.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_new_game.setFixedHeight(30)
@@ -3021,7 +3134,7 @@ class WitchcraftGoWindow(QMainWindow):
             "font-size: 12px; font-weight: bold; } "
             "QPushButton:hover:enabled { background-color: #2563EB; }"
         )
-        for btn in (self.chk_coach, self.btn_replay, self.btn_settings):
+        for btn in (self.chk_coach, self.btn_replay, self.btn_settings, self.btn_feedback):
             btn.setStyleSheet(
                 "QPushButton { background-color: #111827; color: #E2E8F0; "
                 "border: 1px solid #334155; border-radius: 8px; padding: 4px 10px; "
@@ -3032,6 +3145,7 @@ class WitchcraftGoWindow(QMainWindow):
         lay.addWidget(self.chk_coach)
         lay.addWidget(self.btn_replay)
         lay.addWidget(self.btn_settings)
+        lay.addWidget(self.btn_feedback)
         lay.addWidget(self.btn_new_game)
         return bar
 
@@ -3706,11 +3820,14 @@ class WitchcraftGoWindow(QMainWindow):
         self.opponent_dialog.hide()
         self.blessing_dialog = BlessingPopup(self)
         self.blessing_dialog.hide()
+        self.feedback_dialog = FeedbackDialog(self)
+        self.feedback_dialog.hide()
 
     def _connect_signals(self) -> None:
         self.chk_coach.toggled.connect(self._on_coach_toggled)
         self.btn_replay.clicked.connect(self.open_battle_report)
         self.btn_settings.clicked.connect(self.open_settings)
+        self.btn_feedback.clicked.connect(self.open_feedback)
         self.btn_new_game.clicked.connect(lambda: self.new_game())
         self.btn_coach_detail.clicked.connect(self.open_coach_detail)
         self.btn_deck.clicked.connect(self.open_deck_dialog)
@@ -3936,6 +4053,11 @@ class WitchcraftGoWindow(QMainWindow):
         self.battle_report_dialog.set_entries(self.battle_entries)
         self.battle_report_dialog.show()
         self.battle_report_dialog.raise_()
+
+    def open_feedback(self) -> None:
+        self.feedback_dialog.set_replay_getter(lambda: "\n\n".join(self.battle_entries))
+        self.feedback_dialog.show()
+        self.feedback_dialog.raise_()
 
     def open_opponent_inspect(self, seat: int) -> None:
         obs = self.env.observe(
