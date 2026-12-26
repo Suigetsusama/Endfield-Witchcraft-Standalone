@@ -27,6 +27,9 @@
 
 ## 快速开始
 
+- **Windows 一键启动**：直接双击 `启动单机版.bat`（首次运行会自动创建 `.venv` 并安装依赖，之后秒开）。
+- **命令行启动**：
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate        # Windows
